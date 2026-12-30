@@ -267,6 +267,14 @@ namespace limits
             return;
         maxIds = std::clamp<uint32_t>(core::MaxCapacity(setting, MaxIds), 1, MaxIds);
 
+        // VehFuncs (and IndieVehicles, now part of it) stops the game with "Unknown limit adjuster" unless the handling
+        // manager is at its original address.
+        if (core::IsSA() && (core::PluginInstalled(L"VehFuncs.asi") || core::PluginInstalled(L"IndieVehicles.asi")))
+        {
+            core::Log("HandlingEntries: VehFuncs was found, the game's own table is kept");
+            return;
+        }
+
         if (core::IsIII())
             InstallIII();
         else if (core::IsVC())

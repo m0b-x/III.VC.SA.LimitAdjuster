@@ -11,7 +11,8 @@ exception: `unlimited` allocates their ceiling when they are created. Nothing ha
 Project2DFX. The sea reaches the visible horizon; its storage grows when needed. A number keeps a fixed count
 (III/VC: lines of 256-unit blocks; SA: blocks), and `0` keeps the game's own limit.
 
-`MAINsegmentSize` and `MissionSize` (San Andreas) default to `unlimited`: the selected SCM header and `script.img` determine
+`MAINsegmentSize` and `MissionSize` (San Andreas) default to `unlimited`: scripts that fit the game's own space stay in it, where
+other plugins look for their variables. For larger ones the selected SCM header and `script.img` determine
 storage before the script loads, with a minimum of 1 MiB MAIN and 256 KiB mission space. Numbers fix the sizes in
 bytes (rounded to four); `0` retains the game's 200000/69000. In III and Vice City, CLEO already enlarges script space,
 so the adjuster leaves it alone there.
@@ -44,6 +45,7 @@ with an ASI loader. Not inside the `modloader` folder: it has to start before Mo
 Compatibility: with Mod Loader, IMG archives are left to Mod Loader. With an older skygfx (one that reads a few game
 arrays at their fixed addresses), the III/VC visible entity list and the SA point lights keep the game's size; current
 skygfx builds work with the moved arrays. With Proper Shaders the SA point lights keep the game's size as well.
+With VehFuncs or IndieVehicles the SA handling table stays where it is, without room for new `HandlingEntries`.
 
 San Andreas Multiplayer sets its own size for most pools, and they are left to it. `ReplaceSAMPLimits = 1` in the ini's
 `[OPTIONS]` applies the numbers in `[SALIMITS]` to them as well.

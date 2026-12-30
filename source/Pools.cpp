@@ -207,7 +207,7 @@ namespace
         if (ReplaceSAMPLimits() && pool->size >= (int32_t)state.def->vanilla)
         {
             if (pool->size != (int32_t)state.def->vanilla)
-                core::Log("{}: SA-MP's {} slots are replaced", state.def->key, pool->size);
+                core::Log("{}: the pool has {} slots instead of {} (SA-MP or another mod), replaced", state.def->key, pool->size, state.def->vanilla);
             if (state.def->sampCeiling)
                 state.maximum = std::min(state.maximum, state.def->sampCeiling);
             state.maximum = std::max(state.maximum, (uint32_t)pool->size);

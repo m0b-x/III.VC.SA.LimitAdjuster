@@ -139,9 +139,11 @@ namespace
         if (mainUsed < missionsEnd || mainUsed > (uint32_t)fileSize || missionUsed > (uint32_t)fileSize - mainUsed)
             ScriptError("Invalid MAIN or largest-mission size in the SCM header.");
         auto imgSize = LargestImgScript();
-        auto mainSize = ChooseSize(mainSetting, NativeMain, 1024 * 1024, mainUsed);
-        auto missionSize = ChooseSize(missionSetting, NativeMission, 256 * 1024, missionUsed);
-        if (missionSetting.apply && missionSetting.unlimited)
+        // Other plugins read script variables at the original address: the space only moves for scripts that don't fit.
+        auto fits = mainUsed <= NativeMain && missionUsed <= NativeMission;
+        auto mainSize = ChooseSize(mainSetting, NativeMain, fits ? NativeMain : 1024 * 1024, mainUsed);
+        auto missionSize = ChooseSize(missionSetting, NativeMission, fits ? NativeMission : 256 * 1024, missionUsed);
+        if (missionSetting.apply && missionSetting.unlimited && !fits)
             missionSize = std::max(missionSize, imgSize);
         saveMissionOffset = Align(std::max(NativeMain, mainUsed));
         ConfigureSpace(mainSize, missionSize);
