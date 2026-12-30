@@ -45,6 +45,9 @@ Compatibility: with Mod Loader, IMG archives are left to Mod Loader. With an old
 arrays at their fixed addresses), the III/VC visible entity list and the SA point lights keep the game's size; current
 skygfx builds work with the moved arrays. With Proper Shaders the SA point lights keep the game's size as well.
 
+San Andreas Multiplayer sets its own size for most pools, and they are left to it. `ReplaceSAMPLimits = 1` in the ini's
+`[OPTIONS]` applies the numbers in `[SALIMITS]` to them as well.
+
 With `Log = 1` in the ini's `[OPTIONS]`, `III.VC.SA.LimitAdjuster.log` next to the plugin lists what was changed. A limit that another mod already changed is
 left to that mod.
 

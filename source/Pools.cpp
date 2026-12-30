@@ -28,6 +28,7 @@ namespace
         uintptr_t newFn;       // CPool<T>::New(), thiscall
         uintptr_t newAtFn;     // New(handle) / SetNotFreeAt(handle), thiscall, or 0
         const char* partner = nullptr; // pool that always has the same size (SA peds and ped intelligence)
+        uint32_t sampCeiling = 0;      // lower ceiling with ReplaceSAMPLimits, or 0
     };
 
     struct PoolState
@@ -187,6 +188,15 @@ namespace
     const auto newHooks = MakeNewHooks(std::make_index_sequence<MaxPools>());
     const auto newAtHooks = MakeNewAtHooks(std::make_index_sequence<MaxPools>());
 
+    // SA-MP enlarges most pools itself, right before the game creates them. With [OPTIONS] ReplaceSAMPLimits = 1 those
+    // sizes are only the minimum and the ini applies on top. SA-MP finds the pools through the game's own pointers, but
+    // goes through a fixed number of slots, so a pool never gets smaller than SA-MP made it.
+    bool ReplaceSAMPLimits()
+    {
+        static const bool replace = core::IsSA() && core::GetOption("ReplaceSAMPLimits") == "1" && GetModuleHandleW(L"samp.dll");
+        return replace;
+    }
+
     // Prepare storage before changing any pointer in the native pool.
     bool PrepareAdoption(PoolState& state)
     {
@@ -194,7 +204,15 @@ namespace
         if (!state.active || !pool)
             return false;
 
-        if (pool->size != (int32_t)state.def->vanilla)
+        if (ReplaceSAMPLimits() && pool->size >= (int32_t)state.def->vanilla)
+        {
+            if (pool->size != (int32_t)state.def->vanilla)
+                core::Log("{}: SA-MP's {} slots are replaced", state.def->key, pool->size);
+            if (state.def->sampCeiling)
+                state.maximum = std::min(state.maximum, state.def->sampCeiling);
+            state.maximum = std::max(state.maximum, (uint32_t)pool->size);
+        }
+        else if (pool->size != (int32_t)state.def->vanilla)
         {
             core::Log("{}: the pool has {} slots instead of {} (changed by another mod?), left as it is", state.def->key, pool->size, state.def->vanilla);
             state.active = false;
@@ -831,7 +849,8 @@ namespace
         { "ColModel",       0x9753C0, 0x4C,  4400,  100000,  0x4171A0, 0 },
     };
 
-    // GTA San Andreas 1.0 US. Building and dummy indices are stored as 16-bit numbers in the IPL records, hence 32767.
+    // GTA San Andreas 1.0 US. The IPL records store building and dummy indices as signed 16-bit numbers: streamed map
+    // objects in slots above 32767 are never removed again, hence the lower ceiling where the limits are ours to choose.
     const PoolDef poolsSA[] =
     {
         { "PtrNodeSingle",   0xB74484, 0x08,  70000, 1000000, 0x552240, 0 },
@@ -839,9 +858,9 @@ namespace
         { "EntryInfoNode",   0xB7448C, 0x14,  500,   200000,  0x536D10, 0 },
         { "Peds",            0xB74490, 0x7C4, 140,   1000,    0x5E45E0, 0x5E0540, "PedIntelligence" },
         { "Vehicles",        0xB74494, 0xA18, 110,   1000,    0x6E2A50, 0x6D5DD0 },
-        { "Buildings",       0xB74498, 0x38,  13000, 100000,   0x403FA0, 0 },
+        { "Buildings",       0xB74498, 0x38,  13000, 100000,   0x403FA0, 0, nullptr, 32767 },
         { "Objects",         0xB7449C, 0x19C, 350,   20000,   0x5A1C20, 0x59F610 },
-        { "Dummys",          0xB744A0, 0x38,  2500,  100000,   0x532630, 0 },
+        { "Dummys",          0xB744A0, 0x38,  2500,  100000,   0x532630, 0, nullptr, 32767 },
         { "ColModel",        0xB744A4, 0x30,  10150, 100000,  0x40FB80, 0 },
         { "Task",            0xB744A8, 0x80,  500,   50000,   0x61A500, 0 },
         { "Event",           0xB744AC, 0x44,  200,   20000,   0x4B5570, 0 },
