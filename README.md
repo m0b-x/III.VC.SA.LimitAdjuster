@@ -48,7 +48,7 @@ skygfx builds work with the moved arrays. With Proper Shaders the SA point light
 With VehFuncs or IndieVehicles the SA handling table stays where it is, without room for new `HandlingEntries`.
 
 San Andreas Multiplayer sets its own size for most pools, and they are left to it. `ReplaceSAMPLimits = 1` in the ini's
-`[OPTIONS]` applies the numbers in `[SALIMITS]` to them as well.
+`[OPTIONS]` applies `[SALIMITS]` to them as well (`unlimited` is the ceiling, as for every pool).
 
 With `Log = 1` in the ini's `[OPTIONS]`, `III.VC.SA.LimitAdjuster.log` next to the plugin lists what was changed. A limit that another mod already changed is
 left to that mod.

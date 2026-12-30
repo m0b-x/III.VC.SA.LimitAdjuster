@@ -191,10 +191,11 @@ namespace
     // SA-MP enlarges most pools itself, right before the game creates them. With [OPTIONS] ReplaceSAMPLimits = 1 those
     // sizes are only the minimum and the ini applies on top. SA-MP finds the pools through the game's own pointers, but
     // goes through a fixed number of slots, so a pool never gets smaller than SA-MP made it.
+    // Checked for each pool: the first ones are created before SA-MP has to be loaded. Only a loaded samp.dll counts, the
+    // file is in the game's folder in single player too.
     bool ReplaceSAMPLimits()
     {
-        static const bool replace = core::IsSA() && core::GetOption("ReplaceSAMPLimits") == "1" && GetModuleHandleW(L"samp.dll");
-        return replace;
+        return core::IsSA() && core::GetOption("ReplaceSAMPLimits") == "1" && GetModuleHandleW(L"samp.dll");
     }
 
     // Prepare storage before changing any pointer in the native pool.
@@ -206,11 +207,11 @@ namespace
 
         if (ReplaceSAMPLimits() && pool->size >= (int32_t)state.def->vanilla)
         {
-            if (pool->size != (int32_t)state.def->vanilla)
-                core::Log("{}: the pool has {} slots instead of {} (SA-MP or another mod), replaced", state.def->key, pool->size, state.def->vanilla);
             if (state.def->sampCeiling)
                 state.maximum = std::min(state.maximum, state.def->sampCeiling);
             state.maximum = std::max(state.maximum, (uint32_t)pool->size);
+            if (pool->size != (int32_t)state.def->vanilla)
+                core::Log("{}: the pool has {} slots instead of {} (SA-MP or another mod), the ini applies: up to {}", state.def->key, pool->size, state.def->vanilla, state.maximum);
         }
         else if (pool->size != (int32_t)state.def->vanilla)
         {
@@ -850,7 +851,7 @@ namespace
     };
 
     // GTA San Andreas 1.0 US. The IPL records store building and dummy indices as signed 16-bit numbers: streamed map
-    // objects in slots above 32767 are never removed again, hence the lower ceiling where the limits are ours to choose.
+    // objects in slots above 32767 are never removed again. The last column is the ceiling with ReplaceSAMPLimits.
     const PoolDef poolsSA[] =
     {
         { "PtrNodeSingle",   0xB74484, 0x08,  70000, 1000000, 0x552240, 0 },

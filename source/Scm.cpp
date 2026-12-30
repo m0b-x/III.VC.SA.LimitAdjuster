@@ -104,9 +104,14 @@ namespace
             ScriptError("The combined MAIN and mission size exceeds the game's offset range.");
         if (mainSize == mainCapacity && missionSize == missionCapacity)
             return;
-        auto data = (uint8_t*)VirtualAlloc(nullptr, (size_t)mainSize + missionSize + Tail, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE);
+        // Back to the game's own space, e.g. for the main game after a mission pack with larger scripts.
+        auto native = mainSize == NativeMain && missionSize == NativeMission;
+        auto data = native ? (uint8_t*)NativeBase
+            : (uint8_t*)VirtualAlloc(nullptr, (size_t)mainSize + missionSize + Tail, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE);
         if (!data)
             ScriptError("Cannot allocate SCM script space.");
+        if (native)
+            memset(data, 0, NativeMain + NativeMission); // Init has cleared the space used until now, not this one
         // Init has already stopped and reset all script threads before reading the selected SCM.
         for (auto ref : scriptRefs)
         {
